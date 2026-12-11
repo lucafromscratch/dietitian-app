@@ -39,12 +39,6 @@ js/
   sheets.js           customer sheet (plan, alternatives, recipes, guidelines) and printing
   customers.js        customer files, versions, autosave
   main.js             start-up and the main render function
-tools/
-  xlsx_to_jsonl.py        builds data/foods.jsonl from the composition tables (.xlsx)
-  migrate_to_english.py   converts an old Italian-named data folder to the English layout
-  split_nuts_seeds.py     splits "FRUTTA SECCA E FARINOSA" into nuts / dried fruit / oily seeds (run once on foods.jsonl)
-  split_milk_cheese.py    splits "LATTE" / "FORMAGGI E LATTICINI" into "LATTE E LATTICINI" / "FORMAGGI" (run once on foods.jsonl)
-  assign_meat_subcategories.py  sets the "carne rossa" / "carne bianca" subcategories on the "CARNE" foods (run once on foods.jsonl)
 examples/
   README.md               what the example data is, and how to use it
   data/                   a synthetic data folder (invented values, real structure)
@@ -114,37 +108,17 @@ A meal can also carry `recipes` (`{id,title,steps}`, items point to them with `r
 
 `examples/` holds **made-up** data — invented nutritional values and a fictional "Mario Rossi" — laid
 out exactly like the data folder above (`data/` + `customers/`), so it can be used as-is to open the
-app and try it out. It is the only place where a `data/` or `customers/` folder is tracked: the
-negation patterns at the end of `.gitignore` re-include those two copies and nothing else.
+app and try it out. It is tracked like any other folder.
 
 Real customer files and the real food database never go in the repository. See `examples/README.md`.
 
-## Migrating from the old Italian layout
-
-```
-python3 tools/migrate_to_english.py "<old folder>" "<new folder>"
-```
-
-Converts `data/alimenti.jsonl`, `equivalenze.json`, `diete-preimpostate.json`, `modelli.json`, `ricette.json`,
-`indicazioni.json` and `clienti/*.json` to the new names and keys. The old folder is not modified.
-
 ## Publishing on GitHub Pages
 
-1. Create a repository and upload the files of this folder. **Do not upload `data/` or `customers/`**: `.gitignore` excludes them.
+1. Create a repository and upload the files of this folder. **Do not upload real `data/` or `customers/` folders**: there is no `.gitignore` excluding them automatically, so check what you commit.
 2. **Settings → Pages → Deploy from a branch**, branch `main`, folder `/ (root)`.
 3. The site will be at `https://<user>.github.io/<repository>/` (private repositories need a paid plan for Pages, and the site is public anyway).
 
 To update the program, change the files and commit; the data on the user's computer is not touched. After an update reload with Ctrl/Cmd+Shift+R.
-
-## Food database
-
-`data/foods.jsonl` is generated from the composition tables with:
-
-```
-python3 tools/xlsx_to_jsonl.py Tables.xlsx data/foods.jsonl
-```
-
-Check the terms of use of the source before publishing the data.
 
 ## Local development
 

@@ -40,9 +40,3 @@ python3 -m http.server
 ```
 
 Without a server, opening `index.html` by double click cannot read `data/`.
-
-## Why `examples/data/` is tracked although `.gitignore` lists `data/`
-
-`.gitignore` excludes `data/` and `customers/` at every level, so real data can never be committed by
-accident. The two negation patterns at the end of `.gitignore` re-include **only** the copies under
-`examples/`. Nothing else is re-included: a `data/` folder anywhere else stays ignored.
