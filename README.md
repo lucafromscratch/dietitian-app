@@ -1,126 +1,64 @@
-# Piano Dieta – dietitian's meal-planning tool
+# Piano Dieta – Meal Planning Tool for Dietitians
 
-Static web app (plain HTML + CSS + JavaScript, no framework, no build step, no external resources) to create meal plans:
-food database with per-100 g values (including sugars), category averages, recipe book, preset diets and templates,
-weekly plan with alternatives and a salty-breakfast variant, guidelines / weekly frequencies / seasonal tables, and a
-printable customer sheet (A4 landscape / PDF). The interface is in Italian; code, files and JSON keys are in English.
+A static web app for creating weekly meal plans, built with plain HTML, CSS and JavaScript — no framework, no build step, no external resources. The interface is in Italian; code, files and JSON keys are in English.
 
-**This repository contains the program only.** Data (foods, recipes, templates, customers) lives in a folder on the
-user's computer and is never uploaded.
+**This repository contains only the program.** All data (foods, recipes, templates, clients) lives in a folder on the user's computer and is never uploaded. No server, no account.
+
+## What it does
+
+- Food database with per-100 g values and category averages
+- Recipe book and in-meal recipes
+- Preset diets and saved templates
+- Weekly plan with food alternatives and a "salty breakfast" variation
+- Guidelines, weekly frequencies and seasonality tables
+- Printable client sheet (A4 landscape / PDF)
 
 ## How it works
 
-1. The site is published with GitHub Pages (see below).
-2. On the first visit the user opens it with **Google Chrome or Microsoft Edge** and picks the data folder — any
-   folder, the name does not matter: the app only looks for the `data/` and `customers/` subfolders inside it.
-   The browser remembers it.
-3. Everything is then saved automatically in that folder: each customer is a file in `customers/` with a version history;
-   foods, recipes, templates and default texts are in `data/`. No server, no account.
-4. On every new visit Chrome asks once for permission to access the folder ("Consenti l'accesso").
-
-Safari and Firefox cannot connect a folder: the app says so and offers a **manual mode** (data files are uploaded each
-session and saved with the "Esporta" / "Salva" buttons, which download files).
+- The app is published as a static site (GitHub Pages).
+- On first visit, opened in **Chrome or Edge**, the user selects a data folder (any name). The app looks for `data/` and `customers/` subfolders inside it and saves everything there automatically; the browser remembers the folder.
+- Safari and Firefox cannot connect to a folder, so the app offers a **manual mode**: data files are uploaded per session and saved via the "Esporta" / "Salva" buttons, which download files.
 
 ## Project structure
 
 ```
-index.html            page structure
+index.html            page layout
 style.css             styles, light/dark theme, print layout
 js/
   config.js           constants (days, criteria, folder and file names)
   utils.js            small helpers
-  state.js            application state and defaults
-  nutrition.js        food model, nutrient maths, substitutions, salty-breakfast adaptation
-  storage.js          data folder access (File System Access API), backups, auto-sync
-  foods-view.js       "Alimenti" / "Medie" tabs and the add/edit food dialog
-  recipes.js          recipe book and recipes inside meals
+  state.js            app state and defaults
+  nutrition.js        food model, nutrient calculation, substitutions
+  storage.js          data-folder access (File System Access API), backup, auto-sync
+  foods-view.js       "Alimenti" / "Medie" tabs, add/edit food dialogs
+  recipes.js          recipe book and in-meal recipes
   diet-view.js        "Dieta" tab: days, meals, substitutions, presets, templates
   guidelines.js       "Indicazioni", "Frequenze", "Stagionalità" tabs and default texts
-  sheets.js           customer sheet (plan, alternatives, recipes, guidelines) and printing
-  customers.js        customer files, versions, autosave
-  main.js             start-up and the main render function
+  sheets.js           client sheet (plan, alternatives, recipes, guidelines) and printing
+  customers.js        client file, versions, auto-save
+  main.js             startup and main rendering function
 examples/
-  README.md               what the example data is, and how to use it
-  data/                   a synthetic data folder (invented values, real structure)
-  customers/              one synthetic customer file, for testing only
+  README.md           description of the example data and how to use it
+  data/               synthetic data folder (fabricated values, real structure)
+  customers/          one synthetic client file, for testing only
 ```
 
-Scripts are plain classic scripts sharing one global scope, loaded in the order listed in `index.html`.
+Scripts are plain classic scripts sharing a single global scope, loaded in the order listed in `index.html`.
 
-## Data folder (given to the user as a separate zip, never public)
+## Data
 
-```
-<nome-cartella>/   ← any name: only the internal structure matters
-  data/        foods.jsonl, equivalences.json, preset-diets.json, templates.json, recipes.json, guidelines.json, categories.json
-  customers/   one .json file per customer (empty at the start)
-```
+The data folder is not part of this repository and is distributed to users separately. Real client files and the real food database must **never** be committed — there is no `.gitignore` to prevent this automatically.
 
-It must be copied into a subfolder of Documents (Chrome does not allow picking Documents or Desktop themselves).
-If the chosen folder has no data, the app offers to import the files of `data/`.
+`examples/` contains synthetic data (fabricated nutritional values, a fictional "Mario Rossi") laid out like a real data folder, so the app can be opened and tried without real data. See `examples/README.md`.
 
-- Backups: the app keeps copies in `.backup/` (at most one every 5 minutes, last 20 per file); a deleted customer is moved to `customers/.trash/`.
-- Privacy: customer files contain health data. Keep them on an encrypted disk (FileVault, BitLocker), not in an unencrypted cloud-synced folder.
-- The folder name is free: rename or move it at any time, even after the first access, and reconnect with the
-  «cambia cartella dati» button in the header (next to the storage status; a link at the bottom of the page does
-  the same). The button is always available once data is loaded: use it to switch to a folder with updated or
-  alternative data. In manual mode the same button reads «collega cartella dati». If the folder is gone, on the
-  next visit the app notices and asks for the new location; the data itself is never moved or copied by the app.
-
-### File formats (JSON keys are English, values are Italian)
-
-`foods.jsonl`, one food per line, values per 100 g:
-
-```json
-{"name":"Kefir","category":"LATTE E LATTICINI","kcal":73,"protein":8.8,"carbs":0.4,"sugars":0.4,"fat":4,"fiber":0,"code":1002,"ediblePart":100,"water":0}
-```
-
-The first eight keys are used by the app; the rest (all other columns of the source tables) are preserved. `category` is the sheet name of the source Excel file; `subcategory` is optional and any category can have one (e.g. `"category":"CARNE","subcategory":"carne rossa"`). Categories and subcategories are not hardcoded: the add/edit food dialog suggests the known ones and accepts new values, which are registered in `data/categories.json`. The "Alimenti" and "Medie" tabs show the average of each subcategory (the category row expands on click) and the category filter offers the subcategories.
-
-`equivalences.json`: `groups` (interchangeable foods), `criteria` (`kcal`, `protein`, `carbs`, `fat`; default is the dominant macro), `oneWay` (substitutions valid in one direction only, e.g. potatoes → cereals). Foods without a group are replaced with foods of the same category. The group "Cereali da colazione" is not proposed at lunch or dinner (rule in `js/config.js`).
-
-Computed gram amounts are always multiples of 5 g (`GRAM_STEP` in `js/config.js`): an alternative of 11 g becomes 10 g, 53 g becomes 55 g, and the smallest amount proposed is 5 g. Grams typed by hand in a meal or in a recipe are not changed.
-
-In the "Dieta" tab and in the recipe dialog the ⇄ button opens a panel: with an empty search box it lists up to 12 equivalent proposals (the closest in kcal, with grams computed on the chosen criterion); typing in the box searches the **whole food database by name**, not only the equivalence proposals (matches in alphabetical order, first 12 shown, `MAX_CANDIDATES` in `js/config.js`). A result can replace the item or be added as an alternative.
-
-`preset-diets.json`: `diets[]` with `dayPlans` (day A, B, C… with meals and grams) and `week` (which plan for each weekday), plus `saltyBreakfast`. Quantities are scaled to the chosen kcal. Food names must match `foods.jsonl`.
-
-`templates.json`, `recipes.json`, `guidelines.json`: saved diets, recipe book, default notes/guidelines/frequencies/seasonal tables.
-
-`categories.json` (optional): the categories and the subcategories offered as suggestions in the add/edit food dialog:
-
-```json
-{"categories":["CARNE","LATTE E LATTICINI"],"subcategories":{"CARNE":["carne rossa","carne bianca"]}}
-```
-
-Without it the app uses the categories and subcategories found in `foods.jsonl`. A category or subcategory typed for a food is added here automatically (when the data folder is connected); a category saved here but not used by any food is still suggested in the dialog, and appears in the tables only once a food uses it.
-
-`customers/<name>.json`:
-
-```json
-{"format":"diet-planner-customer","schemaVersion":3,"customer":{"name":"..."},
- "versions":[{"date":"2026-11-19","goal":1600,"showNutrition":false,"notes":"...","guidelines":"...",
-              "frequencies":[],"seasonal":[],"days":[[{"name":"Colazione","items":[{"food":"...","grams":200}]}]]}]}
-```
-
-A meal can also carry `recipes` (`{id,title,steps}`, items point to them with `recipeId`) and a `saltyVariant`. Items may have `alternatives` and `criterion`.
-
-## Example data (synthetic)
-
-`examples/` holds **made-up** data — invented nutritional values and a fictional "Mario Rossi" — laid
-out exactly like the data folder above (`data/` + `customers/`), so it can be used as-is to open the
-app and try it out. It is tracked like any other folder.
-
-Real customer files and the real food database never go in the repository. See `examples/README.md`.
-
-## Publishing on GitHub Pages
-
-1. Create a repository and upload the files of this folder. **Do not upload real `data/` or `customers/` folders**: there is no `.gitignore` excluding them automatically, so check what you commit.
-2. **Settings → Pages → Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. The site will be at `https://<user>.github.io/<repository>/` (private repositories need a paid plan for Pages, and the site is public anyway).
-
-To update the program, change the files and commit; the data on the user's computer is not touched. After an update reload with Ctrl/Cmd+Shift+R.
+The data-file formats (JSON schemas for `foods.jsonl`, `equivalences.json`, `preset-diets.json`, etc.) are documented in [`docs/data-format.md`](docs/data-format.md).
 
 ## Local development
 
-Serve the folder (which also contains `data/`) with any static server, e.g. `python3 -m http.server`: the app reads the files
-and falls back to manual mode for saving. Without a server, opening `index.html` by double click cannot read `data/`.
+Serve the folder with any static server, e.g. `python3 -m http.server`, then copy `examples/data/` next to `index.html` as `data/`. Without a server, opening `index.html` by double-click cannot read `data/`.
+
+## Publishing on GitHub Pages
+
+1. Create a repository and push the files. **Do not add real `data/` or `customers/` folders** (check what you commit — there is no `.gitignore`).
+2. **Settings → Pages → Deploy from a branch**, branch `main`, folder `/ (root)`.
+3. The site will be at `https://<user>.github.io/<repository>/`.
