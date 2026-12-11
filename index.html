@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Strumento per dietisti: database alimenti, medie per categoria, diete base e scheda cliente stampabile.">
+<title>Piano Dieta – strumento per dietisti</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Piano Dieta</h1><p class="subtitle">Database alimenti, medie per categoria, diete base e scheda per il cliente. <span id="storage-status" style="font-size:13px"></span> <button id="change-folder-top" class="btn ghost" title="Scegli la cartella dei dati: puoi cambiarla in qualsiasi momento, anche con i dati già caricati">cambia cartella dati</button></p></header>
+<nav id="nav">
+  <button data-tab="foods" class="on">Alimenti</button><button data-tab="averages">Medie</button><button data-tab="recipes">Ricette</button><button data-tab="diet">Dieta</button><button data-tab="guidelines">Indicazioni</button><button data-tab="frequencies">Frequenze</button><button data-tab="seasonal">Stagionalità</button><button data-tab="sheet">Scheda cliente</button>
+</nav>
+<main>
+
+<section id="tab-foods" class="on">
+  <div class="row no-print">
+    <input id="food-search" type="search" placeholder="Cerca alimento…"><select id="food-category-filter"></select>
+    <button class="btn" id="add-food-btn">+ Aggiungi prodotto</button>
+    <button class="btn ghost" id="export-foods-btn" title="Scarica tutti gli alimenti in un file .jsonl">Esporta alimenti</button>
+    <label class="btn ghost" style="cursor:pointer">Importa alimenti<input id="import-foods-input" type="file" accept=".jsonl,.txt" hidden></label>
+    <span class="muted">Valori per 100 g di parte edibile.</span>
+  </div>
+  <div class="table-wrap scroll-table"><table><thead><tr><th>Alimento</th><th class="left">Categoria</th><th>g</th><th>kcal</th><th>Prot</th><th>Carb</th><th>Zuccheri</th><th>Grassi</th><th>Fibre</th><th></th></tr></thead><tbody id="foods-body"></tbody></table></div>
+  <p class="muted">Valori per 100 g di parte edibile, importati dalle tabelle di composizione degli alimenti (file Excel). Categorie e sottocategorie sono modificabili: con «+ Aggiungi prodotto» puoi scrivere un valore nuovo e compare subito nel filtro e nelle medie.</p>
+</section>
+
+<section id="tab-averages">
+  <p class="muted">Medie per 100 g calcolate sugli alimenti del database. Clicca una categoria con le sottocategorie (per esempio Carne) per vedere anche le medie delle sue sottocategorie. Nella dieta puoi inserire “(a scelta)” per usare la media di una categoria.</p>
+  <div class="table-wrap scroll-table"><table><thead><tr><th>Categoria</th><th>Alimenti</th><th>kcal</th><th>Prot</th><th>Carb</th><th>Zuccheri</th><th>Grassi</th><th>Fibre</th></tr></thead><tbody id="averages-body"></tbody></table></div>
+</section>
+
+<section id="tab-recipes">
+  <div class="row no-print">
+    <input id="recipe-search" type="search" placeholder="Cerca ricetta…"><button class="btn" id="new-recipe-btn">+ Nuova ricetta</button>
+    <button class="btn ghost" id="export-recipes-btn">Esporta ricette</button>
+    <label class="btn ghost" style="cursor:pointer">Importa ricette<input id="import-recipes-input" type="file" accept=".json" hidden></label>
+  </div>
+  <div id="recipe-list"></div>
+  <p class="muted manual-only">Le ricette nuove restano nel browser (segnate con *) finché non le esporti: sostituisci <code>data/recipes.json</code> con il file scaricato. Dalla scheda Dieta le richiami con «+ Ricetta salvata…».</p>
+</section>
+
+<section id="tab-diet">
+  <div class="row no-print">
+    <label>Cliente <input id="customer-name"></label><label>Data <input id="diet-date" type="date"></label>
+    <button class="btn" id="open-customer-btn">Apri cliente</button><input id="customer-file-input" type="file" accept=".json" hidden>
+    <button class="btn" id="save-customer-btn">Salva</button>
+    <button class="btn ghost" id="new-version-btn" title="Mantiene la dieta e usa la data di oggi: al salvataggio diventa una nuova versione del cliente">Nuova versione</button>
+    <label>Versione <select id="version-select" disabled></select></label>
+    <button class="btn ghost" id="new-diet-btn">Nuova dieta</button><span class="muted" id="customer-status"></span>
+  </div>
+  <p class="muted no-print manual-only" style="margin:-4px 0 12px;font-size:13px">I dati del cliente stanno solo nel file .json che salvi sul tuo computer: non restano nel browser e non vanno su GitHub. Ogni salvataggio aggiorna il file; cambiando la data e salvando si aggiunge una nuova versione (storico mese per mese).</p>
+  <p class="muted no-print autosave-only" style="margin:-4px 0 12px;font-size:13px">Ogni modifica viene salvata da sola nel file del cliente, nella cartella «customers» della cartella dati, con lo storico delle versioni. «Salva» forza il salvataggio, «Apri cliente» mostra l’elenco dei clienti.</p>
+  <div class="row no-print">
+    <label>Dieta preimpostata <select id="preset-select"></select></label><label>kcal <select id="preset-kcal"></select></label>
+    <button class="btn ghost" id="load-week-btn">Carica nella settimana</button><button class="btn ghost" id="load-day-btn">Carica nel giorno</button>
+    <button class="btn" id="new-customer-from-diet-btn" title="Azzera i dati del cliente e carica tutta la dieta: ti resta solo da inserire nome e data">Nuovo cliente con questa dieta</button><span class="muted" id="preset-description"></span>
+  </div>
+  <div class="row no-print">
+    <span class="muted">Modelli di dieta:</span><button class="btn ghost" id="save-template-btn">Salva come modello</button><button class="btn ghost" id="delete-template-btn">Elimina modello</button>
+    <button class="btn ghost" id="export-templates-btn">Esporta modelli</button>
+    <label class="btn ghost" style="cursor:pointer">Importa modelli<input id="import-templates-input" type="file" accept=".json" hidden></label>
+    <label>Obiettivo kcal <input id="goal-input" type="number" step="10" style="width:90px"></label>
+    <button class="btn ghost" id="add-meal-btn">+ Pasto</button><button class="btn ghost" id="clear-day-btn">Svuota giorno</button>
+  </div>
+  <div class="row no-print" id="day-bar"></div>
+  <div class="totals" id="totals-bar"></div><div id="meals"></div>
+  <label class="no-print">Note per il cliente<br><textarea id="customer-notes" rows="3" style="width:100%"></textarea></label>
+  <div class="row no-print" style="margin-top:8px">
+    <button class="btn ghost" data-defaults="notes" data-op="reset">Ripristina note predefinite</button><button class="btn ghost" data-defaults="notes" data-op="save">Salva note come predefinite</button><button class="btn ghost manual-only" data-defaults="notes" data-op="export">Esporta predefiniti</button>
+  </div>
+</section>
+
+<section id="tab-guidelines">
+  <p class="muted">Testo generale che compare nella scheda cliente dopo piano alimentare, alternative e ricette. Puoi modificarlo per questo cliente.</p>
+  <textarea id="guidelines-text" rows="16" style="width:100%"></textarea>
+  <div class="row no-print" style="margin-top:10px"><button class="btn ghost" data-defaults="guidelines" data-op="reset">Ripristina predefinito</button><button class="btn ghost" data-defaults="guidelines" data-op="save">Salva come predefinito</button><button class="btn ghost manual-only" data-defaults="guidelines" data-op="export">Esporta predefiniti</button></div>
+  <p class="muted no-print manual-only" style="font-size:13px">Il predefinito vale per i nuovi clienti e resta nel browser finché non premi «Esporta predefiniti» e sostituisci <code>data/guidelines.json</code>.</p>
+</section>
+
+<section id="tab-frequencies">
+  <p class="muted">Quante volte a settimana si possono consumare i vari alimenti. Compare nella scheda cliente dopo le indicazioni; le righe vuote non vengono stampate.</p>
+  <div id="frequencies-editor"></div>
+  <div class="row no-print" style="margin-top:10px"><button class="btn" data-add-row="frequencies">+ Riga</button><button class="btn ghost" data-defaults="frequencies" data-op="reset">Ripristina predefinito</button><button class="btn ghost" data-defaults="frequencies" data-op="save">Salva come predefinito</button><button class="btn ghost manual-only" data-defaults="frequencies" data-op="export">Esporta predefiniti</button></div>
+  <p class="muted no-print manual-only" style="font-size:13px">Il predefinito vale per i nuovi clienti e resta nel browser finché non premi «Esporta predefiniti» e sostituisci <code>data/guidelines.json</code>.</p>
+</section>
+
+<section id="tab-seasonal">
+  <p class="muted">Frutta e verdura di stagione. Compare nella scheda cliente dopo le frequenze; le righe vuote non vengono stampate.</p>
+  <div id="seasonal-editor"></div>
+  <div class="row no-print" style="margin-top:10px"><button class="btn" data-add-row="seasonal">+ Riga</button><button class="btn ghost" data-defaults="seasonal" data-op="reset">Ripristina predefinito</button><button class="btn ghost" data-defaults="seasonal" data-op="save">Salva come predefinito</button><button class="btn ghost manual-only" data-defaults="seasonal" data-op="export">Esporta predefiniti</button></div>
+  <p class="muted no-print manual-only" style="font-size:13px">Il predefinito vale per i nuovi clienti e resta nel browser finché non premi «Esporta predefiniti» e sostituisci <code>data/guidelines.json</code>.</p>
+</section>
+
+<section id="tab-sheet">
+  <div class="row no-print">
+    <label><input type="checkbox" id="show-nutrition"> Mostra valori nutrizionali</label><button class="btn" id="export-pdf-btn">Esporta PDF</button><button class="btn ghost" id="copy-text-btn">Copia testo</button>
+    <span class="muted">Nella finestra di stampa scegli «Salva come PDF»: il file include piano, alternative, ricette e note.</span>
+  </div>
+  <div class="sheet" id="plan-sheet"></div><div class="sheet" id="alternatives-sheet"></div><div id="recipe-sheets"></div><div id="guideline-sheets"></div>
+</section>
+
+<div class="modal" id="food-modal" hidden><div class="modal-box">
+  <h3 id="food-modal-title" style="margin:0 0 4px">Aggiungi alimento o prodotto</h3>
+  <div class="form-grid">
+    <label>Nome<input id="food-name"></label><label>Categoria<input id="food-category" list="category-list"></label><label>Sottocategoria<input id="food-subcategory" list="subcategory-list"></label><label>kcal<input id="food-kcal" type="number" step="any"></label>
+    <label>Proteine<input id="food-protein" type="number" step="any"></label><label>Carboidrati<input id="food-carbs" type="number" step="any"></label><label>Zuccheri<input id="food-sugars" type="number" step="any"></label><label>Grassi<input id="food-fat" type="number" step="any"></label>
+    <label>Fibre<input id="food-fiber" type="number" step="any"></label><label>Marca (opz.)<input id="food-brand"></label><label>Peso porzione, g (opz.)<input id="food-serving" type="number" step="any"></label>
+  </div>
+  <datalist id="category-list"></datalist>
+  <datalist id="subcategory-list"></datalist>
+  <button class="btn" id="food-save-btn">Aggiungi al database</button> <span class="muted">Inserisci i valori dell’etichetta: se sono riferiti alla porzione, indica il peso della porzione e li converto per 100 g. Se lasci vuote le kcal, le calcolo dai macro.</span>
+  <div class="row" style="margin:10px 0 0"><button class="btn ghost" id="food-cancel-btn">Annulla</button><button class="btn ghost" id="food-reset-btn" hidden>Ripristina valori originali</button><span id="food-error" style="color:var(--bad)"></span></div>
+</div></div>
+
+<div class="modal" id="recipe-modal" hidden><div class="modal-box">
+  <h3 id="recipe-modal-title" style="margin:0 0 8px">Nuova ricetta</h3>
+  <label style="display:block;margin-bottom:8px">Nome della ricetta<br><input id="recipe-name" style="width:100%"></label>
+  <div class="muted" style="margin-bottom:4px">Ingredienti (quantità per una porzione) · ⇄ per aggiungere alternative</div><div id="recipe-ingredients"></div><button class="btn ghost" id="add-ingredient-btn">+ Ingrediente</button>
+  <label style="display:block;margin:10px 0 8px">Preparazione (un passaggio per riga)<br><textarea id="recipe-steps" rows="6" style="width:100%"></textarea></label>
+  <label id="save-to-library-wrap" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="save-to-library" checked> Salva anche nel ricettario</label>
+  <div class="row" style="margin:0"><button class="btn" id="recipe-save-btn">Salva ricetta</button><button class="btn ghost" id="recipe-cancel-btn">Annulla</button><span id="recipe-error" style="color:var(--bad)"></span></div>
+</div></div>
+
+<div class="modal" id="customer-picker" hidden><div class="modal-box">
+  <h3 style="margin:0 0 8px">Apri cliente</h3><input id="customer-search" type="search" placeholder="Cerca per nome…" style="width:100%;margin-bottom:8px"><div id="customer-list"></div>
+  <div class="row" style="margin:10px 0 0"><label class="btn ghost" style="cursor:pointer">Apri da file…<input id="picker-file-input" type="file" accept=".json" hidden></label><button class="btn ghost" id="picker-close-btn">Chiudi</button></div>
+</div></div>
+
+<div class="modal" id="folder-dialog" hidden style="z-index:90"><div class="modal-box">
+  <h3 id="folder-dialog-title" style="margin:0 0 8px"></h3><p id="folder-dialog-text" class="muted" style="margin:0 0 12px"></p><div id="folder-dialog-buttons" class="row" style="margin:0"></div><p id="folder-dialog-error" style="color:var(--bad);margin:8px 0 0"></p>
+  <p class="muted" style="font-size:13px;margin:14px 0 0">Senza cartella: <label style="text-decoration:underline;cursor:pointer">modalità manuale, carica i file di dati<input id="manual-files-input" type="file" multiple accept=".json,.jsonl" hidden></label></p>
+</div></div>
+
+<div class="modal" id="template-modal" hidden><div class="modal-box">
+  <h3 style="margin:0 0 8px">Salva come modello</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Il modello conserva tutta la dieta: pasti, alimenti, grammi, ricette e alternative. Nome e data del cliente non vengono inclusi: li inserirai per il nuovo cliente.</p>
+  <label style="display:block;margin-bottom:8px">Nome del modello<br><input id="template-name" style="width:100%"></label>
+  <label style="display:block;margin-bottom:8px">Caratteristiche (facoltativo)<br><input id="template-description" style="width:100%" placeholder="es. donna, 1600 kcal, vita sedentaria"></label>
+  <label style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="template-include-notes" checked> Includi le note per il cliente</label>
+  <div class="row" style="margin:0"><button class="btn" id="template-save-btn">Salva modello</button><button class="btn ghost" id="template-cancel-btn">Annulla</button><span id="template-error" style="color:var(--bad)"></span></div>
+</div></div>
+
+<p class="no-print" style="text-align:center;font-size:13px;margin:24px 0"><a href="#" id="change-folder-link" class="muted folder-only">Cambia cartella dati</a></p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/state.js"></script>
+<script src="js/nutrition.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/foods-view.js"></script>
+<script src="js/recipes.js"></script>
+<script src="js/diet-view.js"></script>
+<script src="js/guidelines.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/customers.js"></script>
+<script src="js/main.js"></script>
+</body></html>

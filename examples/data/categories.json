@@ -1,0 +1,15 @@
+{
+ "categories": [
+  "CEREALI",
+  "FRUTTA",
+  "VERDURA",
+  "CARNE",
+  "LATTICINI"
+ ],
+ "subcategories": {
+  "CARNE": [
+   "carne bianca",
+   "carne rossa"
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "guidelines": "Indicazioni di esempio: bevi a sufficienza, mangia lentamente e varia le preparazioni nel corso della settimana.",
+ "frequencies": [
+  [
+   "Pane di segale",
+   "3",
+   "50 g"
+  ],
+  [
+   "Petto di pollo",
+   "2",
+   "120 g"
+  ]
+ ],
+ "seasonal": [
+  [
+   "Inverno",
+   "Arancia, Kiwi",
+   "Spinaci, Zucca"
+  ],
+  [
+   "Estate",
+   "Pesca, Anguria",
+   "Zucchine, Pomodori"
+  ]
+ ],
+ "notes": "Note predefinite di esempio: compaiono nella scheda cliente dopo il piano alimentare."
+}

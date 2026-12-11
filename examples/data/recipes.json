@@ -1,0 +1,26 @@
+{
+ "recipes": [
+  {
+   "name": "Piatto unico demo",
+   "steps": "Cuoci il petto di pollo e le patate in padella con un filo d'olio.\nServi caldo con il pane di segale.",
+   "ingredients": [
+    {
+     "food": "Petto di pollo",
+     "grams": 120
+    },
+    {
+     "food": "Patate",
+     "grams": 150
+    },
+    {
+     "food": "Pane di segale",
+     "grams": 80,
+     "alternatives": [
+      "Fette biscottate"
+     ],
+     "criterion": "kcal"
+    }
+   ]
+  }
+ ]
+}

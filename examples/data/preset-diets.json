@@ -1,0 +1,83 @@
+{
+ "saltyBreakfast": [
+  [
+   "Pane di segale",
+   60
+  ],
+  [
+   "Yogurt greco",
+   100
+  ]
+ ],
+ "diets": [
+  {
+   "name": "Demo (dati sintetici)",
+   "description": "Dieta di esempio con valori nutrizionali inventati: serve solo a provare l'app.",
+   "dayPlans": {
+    "A": [
+     {
+      "name": "Colazione",
+      "items": [
+       [
+        "Mela golden",
+        150
+       ],
+       [
+        "Fette biscottate",
+        30
+       ]
+      ]
+     },
+     {
+      "name": "Spuntino",
+      "items": [
+       [
+        "Yogurt greco",
+        125
+       ]
+      ]
+     },
+     {
+      "name": "Pranzo",
+      "items": [
+       [
+        "Pane di segale",
+        80
+       ],
+       [
+        "Petto di pollo",
+        120
+       ],
+       [
+        "Patate",
+        150
+       ]
+      ]
+     },
+     {
+      "name": "Cena",
+      "items": [
+       [
+        "Petto di pollo",
+        150
+       ],
+       [
+        "Patate",
+        150
+       ]
+      ]
+     }
+    ]
+   },
+   "week": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A",
+    "A"
+   ]
+  }
+ ]
+}

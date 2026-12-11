@@ -1,0 +1,117 @@
+{
+ "format": "diet-planner-customer",
+ "schemaVersion": 3,
+ "customer": {
+  "name": "Mario Rossi (cliente di esempio)"
+ },
+ "versions": [
+  {
+   "date": "2026-01-15",
+   "goal": 1600,
+   "showNutrition": false,
+   "notes": "Note di esempio per il cliente.",
+   "guidelines": "Indicazioni di esempio: bevi a sufficienza, mangia lentamente e varia le preparazioni nel corso della settimana.",
+   "frequencies": [
+    [
+     "Pane di segale",
+     "3",
+     "50 g"
+    ]
+   ],
+   "seasonal": [
+    [
+     "Inverno",
+     "Arancia, Kiwi",
+     "Spinaci, Zucca"
+    ]
+   ],
+   "days": [
+    [
+     {
+      "name": "Colazione",
+      "items": [
+       {
+        "food": "Mela golden",
+        "grams": 150
+       },
+       {
+        "food": "Fette biscottate",
+        "grams": 30
+       }
+      ],
+      "saltyVariant": {
+       "on": false,
+       "items": [
+        {
+         "food": "Pane di segale",
+         "grams": 60
+        },
+        {
+         "food": "Yogurt greco",
+         "grams": 100
+        }
+       ]
+      }
+     },
+     {
+      "name": "Spuntino",
+      "items": [
+       {
+        "food": "Yogurt greco",
+        "grams": 200
+       },
+       {
+        "food": "Mela golden",
+        "grams": 150
+       }
+      ]
+     },
+     {
+      "name": "Pranzo",
+      "items": [
+       {
+        "food": "Pane di segale",
+        "grams": 120,
+        "alternatives": [
+         "Fette biscottate"
+        ],
+        "criterion": "kcal"
+       },
+       {
+        "food": "Petto di pollo",
+        "grams": 200
+       },
+       {
+        "food": "Patate",
+        "grams": 300
+       }
+      ]
+     },
+     {
+      "name": "Cena",
+      "items": [
+       {
+        "food": "Pane di segale",
+        "grams": 50
+       },
+       {
+        "food": "Petto di pollo",
+        "grams": 200
+       },
+       {
+        "food": "Patate",
+        "grams": 250
+       }
+      ]
+     }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ ]
+}

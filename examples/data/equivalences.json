@@ -1,0 +1,24 @@
+{
+ "groups": {
+  "Pane e sostituti": [
+   "Pane di segale",
+   "Fette biscottate"
+  ],
+  "Frutta fresca": [
+   "Mela golden"
+  ],
+  "Latticini magri": [
+   "Yogurt greco"
+  ]
+ },
+ "criteria": {
+  "Pane e sostituti": "kcal",
+  "Frutta fresca": "carbs",
+  "Latticini magri": "protein"
+ },
+ "oneWay": {
+  "Patate": [
+   "Pane di segale"
+  ]
+ }
+}
