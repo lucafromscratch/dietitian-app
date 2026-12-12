@@ -62,7 +62,7 @@ function openRecipeModal(mealIndex, recipeId, libraryName) {
 function renderRecipeIngredients() {
   $("#recipe-ingredients").innerHTML = recipeDraft.ingredients.map((ing, j) => {
     const alternatives = ing.alternatives || [];
-    return `<div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><select data-field="food" data-index="${j}" style="flex:1;min-width:0">${foodOptions(ing.food)}</select>` +
+    return `<div class="row" style="margin:0 0 6px;flex-wrap:nowrap"><input type="search" class="food-filter" data-index="${j}" value="" placeholder="Cerca…" title="Filtra gli alimenti nel menu a tendina" aria-label="Filtra gli alimenti"><select data-field="food" data-index="${j}" style="flex:1;min-width:0">${foodOptions(ing.food)}</select>` +
       `<input type="number" min="0" data-field="grams" data-index="${j}" value="${ing.grams}" style="width:80px"> g` +
       `<button class="icon-btn" data-action="toggle-alternatives" data-index="${j}" title="Alternative">⇄</button><button class="icon-btn" data-action="remove-ingredient" data-index="${j}">✕</button></div>` +
       (alternatives.length ? `<div class="muted" style="margin:-2px 0 6px 4px;font-size:13px">Alternative: ${alternatives.map((a, k) =>
@@ -148,12 +148,18 @@ function duplicateLibraryRecipe(name) {
 
 function initRecipes() {
   $("#recipe-ingredients").onchange = e => {
+    if (e.target.matches("input.food-filter")) return;   // filtering must not re-render the rows
     const { field, index } = e.target.dataset, j = +index;
     if (field === "food") { recipeDraft.ingredients[j].food = e.target.value; recipeDraft.ingredients[j].alternatives = []; }
     if (field === "grams") recipeDraft.ingredients[j].grams = Math.max(0, +e.target.value || 0);
     renderRecipeIngredients();
   };
   $("#recipe-ingredients").oninput = e => {
+    if (e.target.matches("input.food-filter")) {
+      const select = e.target.nextElementSibling;
+      if (select) select.innerHTML = foodOptions(recipeDraft.ingredients[+e.target.dataset.index].food, e.target.value);
+      return;
+    }
     if (!e.target.matches("input.sub-search")) return;
     recipeDraft.searchQuery = e.target.value;
     const results = e.target.nextElementSibling;

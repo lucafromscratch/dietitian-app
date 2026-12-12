@@ -1,14 +1,21 @@
 // "Dieta" tab: days, meals, items, substitutions, presets and templates.
 
-// <option> list of all foods grouped by category, plus category averages ("a scelta")
-function foodOptions(selected) {
+// <option> list of all foods grouped by category (alphabetical inside each group, like the
+// substitution search), plus category averages ("a scelta"). With a query, only foods whose name
+// contains it are listed: empty groups and averages are skipped and the selected food is kept.
+function foodOptions(selected, query) {
+  const q = (query || "").trim().toLowerCase();
+  const option = f => `<option value="${escapeHtml(f.name)}"${f.name === selected ? " selected" : ""}>${escapeHtml(f.name)}</option>`;
   let html = "";
   usedCategories().forEach(category => {
-    html += `<optgroup label="${escapeHtml(capitalize(category))}">` + foods.filter(f => f.category === category)
-      .map(f => `<option value="${escapeHtml(f.name)}"${f.name === selected ? " selected" : ""}>${escapeHtml(f.name)}</option>`).join("") + "</optgroup>";
+    const list = foods.filter(f => f.category === category && (!q || f.name === selected || f.name.toLowerCase().includes(q)))
+      .sort((a, b) => a.name.localeCompare(b.name, "it"));
+    if (list.length) html += `<optgroup label="${escapeHtml(capitalize(category))}">` + list.map(option).join("") + "</optgroup>";
   });
-  html += '<optgroup label="Medie per categoria">' + usedCategories()
-    .map(c => `<option value="★${escapeHtml(c)}"${"★" + c === selected ? " selected" : ""}>${escapeHtml(capitalize(c))} (a scelta)</option>`).join("") + "</optgroup>";
+  const averages = usedCategories()
+    .filter(c => !q || "★" + c === selected || (capitalize(c) + " (a scelta)").toLowerCase().includes(q))
+    .map(c => `<option value="★${escapeHtml(c)}"${"★" + c === selected ? " selected" : ""}>${escapeHtml(capitalize(c))} (a scelta)</option>`);
+  if (averages.length || !q) html += '<optgroup label="Medie per categoria">' + averages.join("") + "</optgroup>";
   return html;
 }
 
@@ -70,7 +77,7 @@ function mealHtml(meal, i) {
   const rows = orderedItemIndexes(meal).map(j => {
     const item = meal.items[j], at = `data-meal="${i}" data-item="${j}"`;
     return recipeHeaderRow(meal, i, j) +
-      `<tr><td class="left"><select data-field="food" ${at}>${foodOptions(item.food)}</select></td>` +
+      `<tr><td class="left"><input type="search" class="food-filter" ${at} value="" placeholder="Cerca…" title="Filtra gli alimenti nel menu a tendina" aria-label="Filtra gli alimenti"><select data-field="food" ${at}>${foodOptions(item.food)}</select></td>` +
       `<td><input class="grams-input" type="number" min="0" data-field="grams" ${at} value="${item.grams}"> g</td>${nutrientCells(nutrientsFor(item.food, item.grams))}` +
       `<td><button class="icon-btn" data-action="toggle-substitution" ${at} title="Sostituzioni e alternative">⇄</button><button class="icon-btn" data-action="delete-item" ${at}>✕</button></td></tr>` +
       substitutionRows(i, j, item);
@@ -233,8 +240,14 @@ function handleMealClick(e) {
   }
 }
 
-// Live search in the substitution panel: only the results list is redrawn, so the input keeps focus
+// Live search: the substitution panel results and the food pickers' filters redraw only their own
+// part of the row, so the input keeps focus and the rest of the view is untouched
 function handleSubSearchInput(e) {
+  if (e.target.matches("input.food-filter")) {
+    const d = e.target.dataset, select = e.target.nextElementSibling;
+    if (select) select.innerHTML = foodOptions(state.meals[+d.meal].items[+d.item].food, e.target.value);
+    return;
+  }
   if (!e.target.matches("input.sub-search")) return;
   const d = e.target.dataset, i = +d.meal, j = +d.item;
   if (!openSubstitution || openSubstitution.mealIndex !== i || openSubstitution.itemIndex !== j) return;

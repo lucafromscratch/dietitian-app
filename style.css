@@ -27,6 +27,9 @@ th:first-child,td:first-child,td.left,th.left{text-align:left}
 th{font-size:13px;color:var(--mut);font-weight:600}
 tr:last-child td{border-bottom:0}
 td input.grams-input{width:72px;text-align:center}
+.food-filter{width:34px;transition:width .15s ease}
+.food-filter:focus{width:150px}
+td .food-filter{margin-right:4px}
 .kcal-cell{color:var(--ac);font-weight:600}
 tr.avg-row td{background:var(--soft)}
 tr.avg-category{cursor:pointer}
