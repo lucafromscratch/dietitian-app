@@ -15,7 +15,7 @@ A static web app for creating weekly meal plans, built with plain HTML, CSS and 
 
 ## How it works
 
-- The app is published as a static site (GitHub Pages).
+- It is a static site with no backend: open it through any static server — double-clicking `index.html` cannot read the data folder (see [`docs/local-development.md`](docs/local-development.md)).
 - On first visit, opened in **Chrome or Edge**, the user selects a data folder (any name). The app looks for `data/` and `customers/` subfolders inside it and saves everything there automatically; the browser remembers the folder.
 - Safari and Firefox cannot connect to a folder, so the app offers a **manual mode**: data files are uploaded per session and saved via the "Esporta" / "Salva" buttons, which download files.
 
@@ -41,24 +41,17 @@ examples/
   README.md           description of the example data and how to use it
   data/               synthetic data folder (fabricated values, real structure)
   customers/          one synthetic client file, for testing only
+docs/
+  data-format.md       JSON schemas for the data files
+  local-development.md how to run the app from the repository
 ```
 
 Scripts are plain classic scripts sharing a single global scope, loaded in the order listed in `index.html`.
 
 ## Data
 
-The data folder is not part of this repository and is distributed to users separately. Real client files and the real food database must **never** be committed — there is no `.gitignore` to prevent this automatically.
+The data folder is not part of this repository and is distributed to users separately. Real client files and the real food database must **never** be committed (there is no `.gitignore`).
 
 `examples/` contains synthetic data (fabricated nutritional values, a fictional "Mario Rossi") laid out like a real data folder, so the app can be opened and tried without real data. See `examples/README.md`.
 
 The data-file formats (JSON schemas for `foods.jsonl`, `equivalences.json`, `preset-diets.json`, etc.) are documented in [`docs/data-format.md`](docs/data-format.md).
-
-## Local development
-
-Serve the folder with any static server, e.g. `python3 -m http.server`, then copy `examples/data/` next to `index.html` as `data/`. Without a server, opening `index.html` by double-click cannot read `data/`.
-
-## Publishing on GitHub Pages
-
-1. Create a repository and push the files. **Do not add real `data/` or `customers/` folders** (check what you commit — there is no `.gitignore`).
-2. **Settings → Pages → Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. The site will be at `https://<user>.github.io/<repository>/`.
