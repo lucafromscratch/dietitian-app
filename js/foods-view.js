@@ -16,7 +16,7 @@ function averageRowsHtml(category, subcategory) {
     rows.push(`<tr class="avg-row ${expandable ? "avg-category" : "avg-sub"}"` +
       (expandable ? ` data-category="${escapeHtml(category)}" tabindex="0" role="button" aria-expanded="${open}" title="Mostra o nascondi le sottocategorie"` : "") + ">" +
       `<td class="left" colspan="2">${expandable ? `<span class="chevron">${open ? "▾" : "▸"}</span> ` : ""}${escapeHtml(label)}</td>` +
-      `<td></td>${nutrientCells(avg)}<td></td></tr>`);
+      `${nutrientCells(avg)}<td></td></tr>`);
   };
   if (subcategory) addRow("› " + capitalize(subcategory), foodIndex["★" + category + "|" + subcategory], false);
   else {
@@ -32,7 +32,7 @@ function renderFoods() {
   $("#foods-body").innerHTML = averages + foods
     .filter(f => (!category || f.category === category) && (!subcategory || f.subcategory === subcategory) && f.name.toLowerCase().includes(query))
     .map(f => `<tr><td>${escapeHtml(f.name)}${foodOverrides[f.name] ? " *" : ""}</td>` +
-      `<td class="left muted">${escapeHtml(capitalize(f.category))}${f.subcategory ? ` › ${escapeHtml(capitalize(f.subcategory))}` : ""}</td><td>100</td>${nutrientCells(f)}` +
+      `<td class="left muted">${escapeHtml(capitalize(f.category))}${f.subcategory ? ` › ${escapeHtml(capitalize(f.subcategory))}` : ""}</td>${nutrientCells(f)}` +
       `<td style="white-space:nowrap"><button class="icon-btn" data-action="edit-food" data-food="${escapeHtml(f.name)}" title="Modifica">✎</button>` +
       `${customFoods.includes(f) ? `<button class="icon-btn" data-action="delete-food" data-food="${escapeHtml(f.name)}" title="Elimina">✕</button>` : ""}</td></tr>`)
     .join("");
