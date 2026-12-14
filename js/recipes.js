@@ -100,12 +100,15 @@ function saveRecipeFromModal() {
   }
   const meal = state.meals[recipeDraft.mealIndex], id = recipeDraft.recipeId || makeId();
   meal.recipes = meal.recipes || [];
+  let insertAt = meal.items.length;   // a new recipe goes at the end; editing keeps it in its position
   if (recipeDraft.recipeId) {
+    const at = meal.items.findIndex(t => t.recipeId === id);
+    if (at >= 0) insertAt = at;
     meal.items = meal.items.filter(t => t.recipeId !== id);
     const existing = meal.recipes.find(r => r.id === id);
     existing.title = name; existing.steps = steps;
   } else meal.recipes.push({ id, title: name, steps });
-  entry.ingredients.forEach(i => meal.items.push({ ...i, recipeId: id }));
+  meal.items.splice(insertAt, 0, ...entry.ingredients.map(i => ({ ...i, recipeId: id })));
   if ($("#save-to-library").checked) {
     const existing = allRecipes().find(r => r.name === name);
     if (!existing || JSON.stringify(existing) === JSON.stringify(entry) || confirm("Nel ricettario esiste già «" + name + "»: sostituirla con questa?")) saveRecipeToLibrary(entry, name);

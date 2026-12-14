@@ -29,11 +29,24 @@ function renderDayBar() {
   }).join("") + `<select data-field="copy-day"><option value="">Copia giorno in…</option>${dayOptions()}</select>`;
 }
 
-function recipeHeaderRow(meal, mealIndex, itemIndex) {
-  const item = meal.items[itemIndex], recipe = activeRecipes(meal).find(r => r.id === item.recipeId);
-  if (!recipe || meal.items.findIndex(t => t.recipeId === recipe.id) !== itemIndex) return "";
+// Up/down buttons moving a block (a single food or a whole recipe) one step up or down
+function moveButtonsHtml(mealIndex, blockIndex, blockCount) {
+  const at = `data-action="move-item" data-meal="${mealIndex}" data-block="${blockIndex}"`;
+  return `<button class="icon-btn" ${at} data-dir="-1" title="Sposta in alto"${blockIndex === 0 ? " disabled" : ""}>↑</button>` +
+    `<button class="icon-btn" ${at} data-dir="1" title="Sposta in basso"${blockIndex === blockCount - 1 ? " disabled" : ""}>↓</button>`;
+}
+
+// Drag handle: grab it (⠿) and drop the block above or below another row of the same meal
+function dragHandleHtml(mealIndex, blockIndex) {
+  return `<span class="drag-handle" draggable="true" data-meal="${mealIndex}" data-block="${blockIndex}" title="Trascina per spostare">⠿</span>`;
+}
+
+function recipeHeaderRow(meal, mealIndex, block, blockIndex, blockCount) {
+  const recipe = activeRecipes(meal).find(r => r.id === block.recipeId);
+  if (!recipe) return "";
   const attrs = `data-meal="${mealIndex}" data-recipe="${recipe.id}"`;
-  return `<tr><td class="left" colspan="9" style="white-space:normal;background:var(--soft)"><b>🍳 ${escapeHtml(recipe.title)}</b> ` +
+  return `<tr data-meal="${mealIndex}" data-block="${blockIndex}"><td class="left" colspan="9" style="white-space:normal;background:var(--soft)"><b>🍳 ${escapeHtml(recipe.title)}</b> ` +
+    `${dragHandleHtml(mealIndex, blockIndex)}${moveButtonsHtml(mealIndex, blockIndex, blockCount)}` +
     `<button class="icon-btn" data-action="edit-recipe" ${attrs} title="Modifica ricetta">✎</button>` +
     `<button class="icon-btn" data-action="save-recipe" ${attrs} title="Salva nel ricettario">💾</button>` +
     `<button class="icon-btn" data-action="remove-recipe" ${attrs} title="Elimina ricetta dal pasto">✕</button></td></tr>`;
@@ -73,14 +86,19 @@ function substitutionResultsHtml(mealIndex, itemIndex, item) {
 }
 
 function mealHtml(meal, i) {
-  const variant = meal.saltyVariant;
-  const rows = orderedItemIndexes(meal).map(j => {
-    const item = meal.items[j], at = `data-meal="${i}" data-item="${j}"`;
-    return recipeHeaderRow(meal, i, j) +
-      `<tr><td class="left"><input type="search" class="food-filter" ${at} value="" placeholder="Cerca…" title="Filtra gli alimenti nel menu a tendina" aria-label="Filtra gli alimenti"><select data-field="food" ${at}>${foodOptions(item.food)}</select></td>` +
-      `<td><input class="grams-input" type="number" min="0" data-field="grams" ${at} value="${item.grams}"> g</td>${nutrientCells(nutrientsFor(item.food, item.grams))}` +
-      `<td><button class="icon-btn" data-action="toggle-substitution" ${at} title="Sostituzioni e alternative">⇄</button><button class="icon-btn" data-action="delete-item" ${at}>✕</button></td></tr>` +
-      substitutionRows(i, j, item);
+  const variant = meal.saltyVariant, blocks = itemBlocks(meal);
+  // One group of rows per block: the recipe header followed by its ingredients, or a single food row
+  const rows = blocks.map((block, k) => {
+    let html = block.recipeId ? recipeHeaderRow(meal, i, block, k, blocks.length) : "";
+    const move = block.recipeId ? "" : moveButtonsHtml(i, k, blocks.length);   // ingredients move together with the recipe
+    block.items.forEach(j => {
+      const item = meal.items[j], at = `data-meal="${i}" data-item="${j}"`;
+      html += `<tr data-meal="${i}" data-block="${k}"><td class="left"><input type="search" class="food-filter" ${at} value="" placeholder="Cerca…" title="Filtra gli alimenti nel menu a tendina" aria-label="Filtra gli alimenti"><select data-field="food" ${at}>${foodOptions(item.food)}</select></td>` +
+        `<td><input class="grams-input" type="number" min="0" data-field="grams" ${at} value="${item.grams}"> g</td>${nutrientCells(nutrientsFor(item.food, item.grams))}` +
+        `<td>${block.recipeId ? "" : dragHandleHtml(i, k)}${move}<button class="icon-btn" data-action="toggle-substitution" ${at} title="Sostituzioni e alternative">⇄</button><button class="icon-btn" data-action="delete-item" ${at}>✕</button></td></tr>` +
+        substitutionRows(i, j, item);
+    });
+    return html;
   }).join("");
   const variantControl = variant
     ? `<select data-field="variant" data-meal="${i}" title="Versione"><option value="0"${variant.on ? "" : " selected"}>Dolce</option><option value="1"${variant.on ? " selected" : ""}>Salata</option></select>` : "";
@@ -219,6 +237,7 @@ function handleMealClick(e) {
     case "select-day": state.dayIndex = +d.day; openSubstitution = null; break;
     case "delete-meal": state.meals.splice(i, 1); break;
     case "delete-item": meal.items.splice(j, 1); break;
+    case "move-item": moveBlockTo(meal, +d.block, +d.block + +d.dir, +d.dir > 0); openSubstitution = null; break;
     case "add-item": meal.items.push({ food: baseFoods[0].name, grams: 100 }); break;
     case "toggle-substitution": openSubstitution = openSubstitution && openSubstitution.mealIndex === i && openSubstitution.itemIndex === j ? null : { mealIndex: i, itemIndex: j, query: "" }; break;
     case "replace-item": meal.items[j].food = d.food; meal.items[j].grams = +d.grams; openSubstitution = null; break;
@@ -256,10 +275,67 @@ function handleSubSearchInput(e) {
   if (results) results.innerHTML = substitutionResultsHtml(i, j, state.meals[i].items[j]);
 }
 
+// ---- Drag & drop: grab a block's handle (⠿) and drop it above or below another row of the same meal
+let dragState = null;   // {meal, block} of the block being dragged, set on dragstart
+
+function clearDropIndicators() {
+  $$("#meals tr.drop-before,#meals tr.drop-after").forEach(tr => tr.classList.remove("drop-before", "drop-after"));
+}
+
+function handleBlockDragStart(e) {
+  const handle = e.target.closest(".drag-handle");
+  if (!handle) return;
+  dragState = { meal: +handle.dataset.meal, block: +handle.dataset.block };
+  e.dataTransfer.setData("text/plain", "block");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setDragImage(handle.closest("tr"), 20, 20);
+  $$("#meals tr[data-meal='" + dragState.meal + "'][data-block='" + dragState.block + "']").forEach(tr => tr.classList.add("dragging"));
+}
+
+// The row being hovered, but only within the meal the dragged block belongs to (cross-meal drops are refused)
+function dropTargetRow(e) {
+  const row = e.target.closest("#meals tr[data-block]");
+  return row && dragState && +row.dataset.meal === dragState.meal ? row : null;
+}
+
+function handleBlockDragOver(e) {
+  if (!dragState) return;
+  clearDropIndicators();
+  const row = dropTargetRow(e);
+  if (!row) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  const box = row.getBoundingClientRect();
+  row.classList.add(e.clientY < box.top + box.height / 2 ? "drop-before" : "drop-after");
+}
+
+function handleBlockDrop(e) {
+  if (!dragState) return;
+  e.preventDefault();
+  const row = dropTargetRow(e);
+  if (row) {
+    const box = row.getBoundingClientRect();
+    moveBlockTo(state.meals[dragState.meal], dragState.block, +row.dataset.block, e.clientY >= box.top + box.height / 2);
+  }
+  dragState = null; openSubstitution = null;
+  renderAll();
+}
+
+function handleBlockDragEnd() {
+  dragState = null;
+  clearDropIndicators();
+  $$("#meals tr.dragging").forEach(tr => tr.classList.remove("dragging"));
+}
+
 function initDietView() {
   $("#meals").onchange = handleMealChange;
   $("#meals").onclick = handleMealClick;
   $("#meals").oninput = handleSubSearchInput;
+  $("#meals").ondragstart = handleBlockDragStart;
+  $("#meals").ondragover = handleBlockDragOver;
+  $("#meals").ondrop = handleBlockDrop;
+  $("#meals").ondragend = handleBlockDragEnd;
+  $("#meals").ondragleave = e => { if (!$("#meals").contains(e.relatedTarget)) clearDropIndicators(); };
   $("#day-bar").onchange = handleMealChange;
   $("#day-bar").onclick = handleMealClick;
   $("#goal-input").onchange = e => { state.goal = +e.target.value || 0; renderAll(); };

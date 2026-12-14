@@ -16,9 +16,11 @@ function renderPlanSheet() {
   const summary = t => `${round0(t.kcal)} kcal<br>P ${round0(t.protein)} · C ${round0(t.carbs)} · G ${round0(t.fat)} g`;
   const cell = (day, column) => day.filter(m => normalize(m.name) === normalize(column)).map(meal => {
     const recipes = activeRecipes(meal);
+    // Same order as the Diet tab: blocks in the order they were added, recipes as single units
     return (meal.saltyVariant && meal.saltyVariant.on ? "<i>colazione salata</i>" : "") +
-      meal.items.filter(t => !recipes.some(r => r.id === t.recipeId)).map(i => `<div>${escapeHtml(displayName(i.food))} <b>${i.grams} g</b></div>`).join("") +
-      recipes.map(r => `<div><b>${escapeHtml(r.title)}</b><i>ricetta: vedi pagine ricette</i></div>`).join("");
+      itemBlocks(meal).map(block => block.recipeId
+        ? `<div><b>${escapeHtml((recipes.find(r => r.id === block.recipeId) || { title: "" }).title)}</b><i>ricetta: vedi pagine ricette</i></div>`
+        : block.items.map(j => { const i = meal.items[j]; return `<div>${escapeHtml(displayName(i.food))} <b>${i.grams} g</b></div>`; }).join("")).join("");
   }).join("");
 
   $("#show-nutrition").checked = state.showNutrition;

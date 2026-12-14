@@ -186,12 +186,32 @@ function toggleSaltyVariant(day, mealIndex, on) {
 
 // ---- Recipes inside a meal: items with the same recipeId belong to one recipe
 const activeRecipes = meal => (meal.recipes || []).filter(r => meal.items.some(t => t.recipeId === r.id));
-function orderedItemIndexes(meal) {
-  const active = activeRecipes(meal), all = meal.items.map((_, j) => j);
-  return [
-    ...all.filter(j => !active.some(r => r.id === meal.items[j].recipeId)),
-    ...active.flatMap(r => all.filter(j => meal.items[j].recipeId === r.id)),
-  ];
+
+// Movable units of a meal, in the order they were added: a single food is its own block,
+// a recipe is one block with all its ingredients (they stay together under the recipe header)
+function itemBlocks(meal) {
+  const active = activeRecipes(meal), blocks = [], byRecipe = new Map();
+  meal.items.forEach((item, j) => {
+    const recipe = active.find(r => r.id === item.recipeId);
+    if (!recipe) { blocks.push({ recipeId: null, items: [j] }); return; }
+    if (byRecipe.has(recipe.id)) byRecipe.get(recipe.id).items.push(j);
+    else { const block = { recipeId: recipe.id, items: [j] }; byRecipe.set(recipe.id, block); blocks.push(block); }
+  });
+  return blocks;
+}
+
+// Display order: block by block, in the order they were added — a new food stays below the existing ones
+const orderedItemIndexes = meal => itemBlocks(meal).flatMap(b => b.items);
+
+// Moves the block at fromBlock next to the block at toBlock (after it when `after` is true).
+// A recipe moves as a whole and is never split; out-of-range moves do nothing.
+function moveBlockTo(meal, fromBlock, toBlock, after) {
+  const blocks = itemBlocks(meal);
+  if (fromBlock === toBlock || fromBlock < 0 || fromBlock >= blocks.length || toBlock < 0 || toBlock >= blocks.length) return;
+  const [block] = blocks.splice(fromBlock, 1);
+  const target = blocks[toBlock - (fromBlock < toBlock ? 1 : 0)];   // index of the reference block after the removal
+  blocks.splice(blocks.indexOf(target) + (after ? 1 : 0), 0, block);
+  meal.items = blocks.flatMap(b => b.items.map(j => meal.items[j]));
 }
 const itemsToIngredients = items => items.map(t => ({
   food: t.food, grams: t.grams,
