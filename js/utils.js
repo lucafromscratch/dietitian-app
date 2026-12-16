@@ -9,7 +9,12 @@ const round1 = x => Math.round(x * 10) / 10;
 const clone = o => JSON.parse(JSON.stringify(o));
 const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// Local calendar date as YYYY-MM-DD: toISOString() is UTC, so in Italy it returns yesterday
+// between midnight and 1-2 AM — and customer versions are keyed by this date
+const todayISO = () => {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+};
 const formatDate = iso => (iso ? iso.split("-").reverse().join("/") : "");
 const formatDateOrNone = iso => (iso ? formatDate(iso) : "senza data");
 const clockTime = () => new Date().toTimeString().slice(0, 5);
