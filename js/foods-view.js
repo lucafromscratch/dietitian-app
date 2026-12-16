@@ -130,6 +130,32 @@ function renameFoodReferences(oldName, newName) {
   }));
 }
 
+// ---- Deleting a custom food that is still referenced: warn with an informed confirm()
+// A meal references a food by name in its items, in their alternatives, or in the salty variant
+const mealUsesFood = (meal, name) => {
+  const uses = t => t.food === name || (t.alternatives || []).includes(name);
+  return meal.items.some(uses) || (meal.saltyVariant && meal.saltyVariant.items.some(uses));
+};
+// How many places still reference a food name: current diet, recipe book, saved templates
+function foodUsage(name) {
+  const diet = state.days.reduce((n, day) => n + day.filter(m => mealUsesFood(m, name)).length, 0);
+  const recipes = allRecipes().filter(r => (r.ingredients || []).some(i => i.food === name || (i.alternatives || []).includes(name))).length;
+  const templates = allTemplates().filter(t => (t.days || []).some(day => day.some(m => mealUsesFood(m, name)))).length;
+  return { diet, recipes, templates };
+}
+// Italian confirm text for deleting a referenced food; "" when the food is not used anywhere
+function foodUsageWarning(name) {
+  const u = foodUsage(name);
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+  const parts = [
+    u.diet && plural(u.diet, "pasto della dieta corrente", "pasti della dieta corrente"),
+    u.recipes && plural(u.recipes, "ricetta del ricettario", "ricette del ricettario"),
+    u.templates && plural(u.templates, "modello salvato", "modelli salvati"),
+  ].filter(Boolean);
+  return parts.length ? "«" + name + "» è usato in: " + parts.join(", ") +
+    ". Eliminare comunque? I riferimenti non più validi conterranno 0 kcal." : "";
+}
+
 function saveFoodFromModal() {
   const brand = $("#food-brand").value.trim();
   const name = ($("#food-name").value.trim() + (brand ? " (" + brand + ")" : "")).trim();
@@ -205,7 +231,12 @@ function initFoodsView() {
     if (!button) return;
     const name = button.dataset.food;
     if (button.dataset.action === "edit-food") openFoodModal(name);
-    else if (button.dataset.action === "delete-food") { customFoods = customFoods.filter(f => f.name !== name); renderAll(); }
+    else if (button.dataset.action === "delete-food") {
+      const warning = foodUsageWarning(name);
+      if (warning && !confirm(warning)) return;   // referenced somewhere: delete only if the user accepts the warning
+      customFoods = customFoods.filter(f => f.name !== name);
+      renderAll();
+    }
   };
   $("#export-foods-btn").onclick = () => downloadFile(DATA_FILES.foods, foods.map(foodToRow).join("\n") + "\n", "application/x-ndjson");
   $("#import-foods-input").onchange = async e => {
