@@ -63,3 +63,5 @@ Without it, the app uses the categories and subcategories found in `foods.jsonl`
 ```
 
 A meal can also have `recipes` (`{id,title,steps}`, items reference them with `recipeId`) and `saltyVariant`. Items can have `alternatives` and `criterion`.
+
+Customer files are normalized when opened: missing or malformed fields fall back to defaults, unusable version entries are dropped and versions are sorted by date; unknown fields are kept on the next save. A file that cannot be repaired shows an error and leaves the currently open customer untouched. `schemaVersion` is informational only: the app accepts files without it or with a different value.

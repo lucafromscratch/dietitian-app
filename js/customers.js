@@ -1,6 +1,7 @@
 // Customer files: one JSON file per customer, with one version per date (monthly follow-up).
 //   { format, schemaVersion, customer:{name}, versions:[{date, goal, showNutrition, notes, guidelines, frequencies, seasonal, days}] }
 // With a connected folder every change is saved automatically in customers/; otherwise files are downloaded/uploaded.
+// Files are normalized when opened (hand-edited or older files may miss fields); unknown keys survive the next save.
 
 function buildCustomerFile() {
   const file = currentCustomerFile || { format: CUSTOMER_FORMAT, schemaVersion: CUSTOMER_SCHEMA_VERSION, versions: [] };
@@ -10,7 +11,8 @@ function buildCustomerFile() {
   });
   file.customer = { name: state.customer };
   const i = file.versions.findIndex(v => v.date === version.date);
-  if (i < 0) file.versions.push(version); else file.versions[i] = version;
+  if (i < 0) file.versions.push(version);
+  else file.versions[i] = { ...file.versions[i], ...version };   // keep unknown keys of hand-edited versions
   file.versions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return file;
 }
@@ -33,14 +35,54 @@ function applyVersion(index) {
   renderAll();
 }
 
+// Untrusted input (hand-edited or older files): coerce every field applyVersion reads into the
+// expected shape, drop garbage entries, sort versions by date. Unknown keys are preserved.
+// Throws Error with an Italian reason when the file cannot be used.
+function normalizeCustomerFile(parsed) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("struttura non riconosciuta");
+  if (parsed.format !== CUSTOMER_FORMAT) throw new Error("non è un file cliente «diet-planner»");
+  if (!Array.isArray(parsed.versions)) throw new Error("manca l'elenco «versions»");
+  const defaults = guidelineValues();
+  const cleanMeal = m => {
+    const out = { ...m, items: Array.isArray(m.items) ? m.items : [] };
+    if (m.saltyVariant && typeof m.saltyVariant === "object" && !Array.isArray(m.saltyVariant))
+      out.saltyVariant = { ...m.saltyVariant, items: Array.isArray(m.saltyVariant.items) ? m.saltyVariant.items : [] };
+    return out;
+  };
+  const versions = parsed.versions
+    .filter(v => v && typeof v === "object" && !Array.isArray(v))
+    .map(v => {
+      const out = { ...v };
+      out.date = v.date == null ? "" : String(v.date);
+      out.notes = v.notes == null ? "" : String(v.notes);
+      if (v.guidelines == null) delete out.guidelines;   // missing/null -> applyVersion falls back to the defaults
+      else out.guidelines = String(v.guidelines);
+      out.showNutrition = !!v.showNutrition;
+      const goal = Number(v.goal);
+      out.goal = v.goal != null && v.goal !== "" && Number.isFinite(goal) ? goal : 1500;
+      out.frequencies = Array.isArray(v.frequencies) ? clone(v.frequencies) : clone(defaults.frequencies || []);
+      out.seasonal = Array.isArray(v.seasonal) ? clone(v.seasonal) : clone(defaults.seasonal || []);
+      const days = Array.isArray(v.days) ? v.days : [];
+      out.days = days.map(d => (Array.isArray(d) ? d : [])
+        .filter(m => m && typeof m === "object" && !Array.isArray(m))
+        .map(cleanMeal));
+      return out;
+    });
+  if (!versions.length) throw new Error("il file non contiene versioni valide");
+  versions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const name = parsed.customer && typeof parsed.customer === "object" ? parsed.customer.name : null;
+  return { ...parsed, customer: { name: name == null ? "" : String(name) }, versions };
+}
+
 function loadCustomerFile(text, fileName) {
-  try {
-    const parsed = JSON.parse(text);
-    if (parsed.format !== CUSTOMER_FORMAT || !Array.isArray(parsed.versions) || !parsed.versions.length) throw new Error("invalid");
-    currentCustomerFile = parsed;
-    currentCustomerFileName = fileName || null;
-    applyVersion(parsed.versions.length - 1);
-  } catch (e) { alert("File non valido: serve un file cliente salvato con «Salva»."); }
+  let parsed;
+  try { parsed = JSON.parse(text); }
+  catch (e) { alert("File non valido: JSON non leggibile."); return; }
+  try { parsed = normalizeCustomerFile(parsed); }
+  catch (e) { alert("File non valido: " + e.message + "."); return; }
+  currentCustomerFile = parsed;   // assigned only once the file is valid: an open customer is never left half-loaded
+  currentCustomerFileName = fileName || null;
+  applyVersion(parsed.versions.length - 1);
 }
 
 // ---- Status line and version selector
