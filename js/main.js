@@ -24,6 +24,16 @@ function showLoadError(fileName) {
     'Per scegliere un’altra cartella apri la pagina con Chrome e usa «Cambia cartella dati».</p>');
 }
 
+// Non-blocking banner for foods.jsonl rows that were skipped because they were not valid
+function showLoadWarning(skipped) {
+  const preview = skipped.slice(0, 6).map(s => "riga " + s.line + " (" + s.reason + ")").join(", ");
+  const more = skipped.length > 6 ? ", … altre " + (skipped.length - 6) : "";
+  document.body.insertAdjacentHTML("afterbegin",
+    '<p style="margin:16px;padding:12px;border:1px solid var(--ln);border-radius:8px;background:var(--sf)">⚠ <b>' +
+    skipped.length + (skipped.length === 1 ? " riga di foods.jsonl è stata ignorata" : " righe di foods.jsonl sono state ignorate") +
+    ":</b> " + preview + more + ". I dati validi sono stati caricati: correggi il file e ricarica la pagina per includerle.</p>");
+}
+
 async function loadData() {
   loadLocalState();
   await initStorage();
@@ -34,7 +44,11 @@ async function loadData() {
     const read = async name => { const text = await readDataFile(name); if (text === null) throw new Error(name); return text; };
     const [foodsText, equivalencesText, presetsText, templatesText, recipesText, guidelinesText] = await Promise.all(
       [DATA_FILES.foods, DATA_FILES.equivalences, DATA_FILES.presetDiets, DATA_FILES.templates, DATA_FILES.recipes, DATA_FILES.guidelines].map(read));
-    baseFoods = parseJsonLines(foodsText).map(rowToFood);
+    const parsedFoods = parseFoodsFile(foodsText);
+    baseFoods = parsedFoods.foods;
+    // A foods.jsonl where every row is invalid is a load error; a few bad rows only warn
+    if (!baseFoods.length && parsedFoods.skipped.length) throw new Error("foods.jsonl (tutte le righe non valide)");
+    if (parsedFoods.skipped.length) showLoadWarning(parsedFoods.skipped);
     const equivalences = JSON.parse(equivalencesText);
     equivalenceGroups = equivalences.groups;
     groupCriteria = equivalences.criteria;

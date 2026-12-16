@@ -52,6 +52,40 @@ const foodToRow = f => JSON.stringify({
 // An empty or a missing subcategory are the same value
 const sameNutrition = (a, b) => ["category", ...NUTRIENTS].every(k => a[k] === b[k]) && (a.subcategory || "") === (b.subcategory || "");
 
+// ---- foods.jsonl validation: a row whose values are not numbers would poison the averages, the
+// meal totals and the saved customer files with NaN, so bad rows are skipped and reported instead
+const FOOD_NUMBER_FIELDS = ["kcal", "protein", "carbs", "sugars", "fat", "fiber"];
+// Accepts numbers, numeric strings and comma decimals ("73,5" -> 73.5); anything else is NaN
+const foodNumber = v => {
+  if (v === undefined || v === null || v === "") return NaN;
+  const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+  return Number.isFinite(n) ? n : NaN;
+};
+// Parses a foods.jsonl text line by line and returns { foods, skipped }: every invalid row is
+// reported with its 1-based line number and the reason it could not be used
+function parseFoodsFile(text) {
+  const foods = [], skipped = [];
+  text.split("\n").forEach((raw, k) => {
+    const line = raw.trim();
+    if (!line) return;
+    const fail = reason => skipped.push({ line: k + 1, reason });
+    let row;
+    try { row = JSON.parse(line); } catch (e) { return fail("JSON non valido"); }
+    if (!row || typeof row !== "object" || Array.isArray(row)) return fail("JSON non valido");
+    if (!String(row.name || "").trim() || !String(row.category || "").trim()) return fail("name o category mancanti");
+    const values = {};
+    for (const key of FOOD_NUMBER_FIELDS) {
+      const n = foodNumber(row[key]);
+      if (!Number.isNaN(n)) { values[key] = n; continue; }
+      // sugars and fiber are optional: missing or empty means 0, a present but broken value is an error
+      if ((key === "sugars" || key === "fiber") && (row[key] === undefined || row[key] === null || row[key] === "")) values[key] = 0;
+      else return fail(key + " non numerico");
+    }
+    foods.push(rowToFood({ ...row, ...values }));
+  });
+  return { foods, skipped };
+}
+
 // ---- Nutrient totals
 function nutrientsFor(foodId, grams) {
   const f = foodIndex[foodId];

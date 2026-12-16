@@ -30,6 +30,3 @@ function downloadFile(name, text, type) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-
-// Round-trip of a parsed JSON Lines file
-const parseJsonLines = text => text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l));

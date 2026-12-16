@@ -157,8 +157,11 @@ function saveFoodFromModal() {
   renderAll();
 }
 
+// Imports a .jsonl text: valid rows are merged into the database, invalid ones are reported with
+// their line number and reason instead of breaking the whole import
 function importFoods(text) {
-  parseJsonLines(text).map(rowToFood).forEach(food => {
+  const { foods, skipped } = parseFoodsFile(text);
+  foods.forEach(food => {
     rememberCategory(food.category, food.subcategory);
     const base = baseFoods.find(b => b.name === food.name);
     if (base) {
@@ -170,6 +173,11 @@ function importFoods(text) {
       if (i < 0) customFoods.push(food); else customFoods[i] = food;
     }
   });
+  if (skipped.length) {
+    const first = skipped[0];
+    alert("Ignorate " + skipped.length + (skipped.length === 1 ? " riga non valida" : " righe non valide") +
+      " (es. riga " + first.line + ": " + first.reason + "). Correggi il file e riprova per includerle.");
+  }
 }
 
 function initFoodsView() {
