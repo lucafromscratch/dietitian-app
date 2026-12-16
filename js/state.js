@@ -53,6 +53,8 @@ let currentCustomerFileName = null;
 let savedSnapshot = "";            // diet snapshot at the last save
 let isDirty = false;
 let autosaveTimer = 0;
+let customerSaving = false;        // customer file write in flight (saveCustomerNow)
+let customerSavePending = false;   // edits during that write: save again when it finishes
 let customerMessage = "";
 let customerList = [];
 

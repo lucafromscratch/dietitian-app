@@ -77,9 +77,12 @@ function downloadCustomerFile() {
 async function saveCustomerNow() {
   clearTimeout(autosaveTimer);
   autosaveTimer = 0;
+  if (customerSaving) { customerSavePending = true; return; }   // a write is in flight: re-run when it finishes
   if (!isConnected()) return downloadCustomerFile();
   if (!state.customer.trim()) { setCustomerMessage("⚠ Inserisci il nome del cliente per salvare"); return; }
   const file = buildCustomerFile(), text = JSON.stringify(file, null, 1);
+  const written = dietSnapshot();   // the state actually going to disk; edits during the write stay dirty
+  customerSaving = true;
   try {
     if (!currentCustomerFileName) {   // new customer: pick a free file name (same name twice -> name-2.json)
       const existing = await listCustomerFiles(), base = slugify(state.customer);
@@ -89,10 +92,17 @@ async function saveCustomerNow() {
     }
     await writeCustomerFile(currentCustomerFileName, text);
     currentCustomerFile = file;
-    savedSnapshot = dietSnapshot();
+    savedSnapshot = written;
     customerMessage = "● Cliente salvato in customers/" + currentCustomerFileName + " alle " + clockTime();
     renderAll();
   } catch (e) { setCustomerMessage("⚠ Cliente NON salvato: " + e.message); }
+  finally {
+    customerSaving = false;
+    if (customerSavePending) {   // edits arrived during the write: requeue them (debounced)
+      customerSavePending = false;
+      if (dietSnapshot() !== savedSnapshot) scheduleAutosave();
+    }
+  }
 }
 
 // Called after every change: saves shortly after the last edit
